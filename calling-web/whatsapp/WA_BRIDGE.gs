@@ -84,7 +84,7 @@ function wa_parse_(text){
   let m=t.match(/^(?:SELECT|CUSTOMER|ગ્રાહક)\s+([+\d\s-]{10,18})$/i);
   if(m)return {type:'select',mobile:wa_norm_(m[1])};
   m=t.match(/^(CALL DONE|CALL BACK|NO ANSWER|BUSY|CONNECTED|PENDING|SWITCHED OFF)\s+(\+?[\d\s-]{10,18})(?:\s*[:|-]\s*([\s\S]+))?$/i);
-  if(m)return {type:'call',status:m[1].toUpperCase()==='PENDING'?'NO ANSWER':m[1].toUpperCase(),mobile:wa_norm_(m[2]),notes:m[3]||''};
+  if(m)return {type:'call',status:m[1].toUpperCase()==='CALL DONE'?'DONE':m[1].toUpperCase()==='PENDING'?'PENDING':m[1].toUpperCase(),mobile:wa_norm_(m[2]),notes:m[3]||''};
   m=t.match(/^FOLLOWUP\s+([+\d\s-]{10,18})\s+(\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2}:\d{2}))?(?:\s*[:|-]\s*([\s\S]+))?$/i);
   if(m)return {type:'follow',mobile:wa_norm_(m[1]),date:m[2],time:m[3]||'10:00',notes:m[4]||''};
   m=t.match(/^RECOVERY\s+([+\d\s-]{10,18})\s+(\d{4}-\d{2}-\d{2})$/i);
@@ -133,6 +133,7 @@ function wa_process_(book,msg,sender){
     wa_select_(sender,c.mobile);return {result:'CUSTOMER SELECTED',mobile:c.mobile,name:c.name,fileId:''};
   }
   if(command.type==='call'){
+    if(command.status==='PENDING')return {result:'PENDING UNCHANGED',mobile:command.mobile,name:'',fileId:''};
     const c=wa_customer_(book,command.mobile);if(!c)throw Error('Customer not found');
     wa_logCall_(book,c.mobile,command.status,command.notes,'','','');
     wa_select_(sender,c.mobile);return {result:'CALL SAVED',mobile:c.mobile,name:c.name,fileId:''};
