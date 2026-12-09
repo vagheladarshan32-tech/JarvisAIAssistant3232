@@ -26,6 +26,7 @@ function wa_append_(sh,a){let r=sh.getLastRow()+1;if(r>sh.getMaxRows())sh.insert
 function wa_safe_(v,n){return String(v==null?'':v).trim().slice(0,n||500);}
 function wa_date_(v){const s=String(v||'').trim();if(/^\d{4}-\d{2}-\d{2}$/.test(s)){const d=new Date(s+'T12:00:00+05:30');if(Utilities.formatDate(d,WA_TZ,'yyyy-MM-dd')===s)return d;}return '';}
 function wa_now_(){return Utilities.formatDate(new Date(),WA_TZ,'dd/MM/yyyy HH:mm:ss');}
+function wa_timeDisplay_(input){const m=String(input||'').trim().match(/^(\d{1,2}):(\d{2})$/);if(!m)return '';const h=Number(m[1]),minutes=Number(m[2]);if(h>23||minutes>59)return '';return String(h%12||12).padStart(2,'0')+':'+String(minutes).padStart(2,'0')+' '+(h>=12?'PM':'AM');}
 function wa_allowed_(sender){
   const raw=wa_config_('WA_ALLOWED_SENDERS');
   if(!raw)return false;const numbers=raw.split(',').map(wa_norm_);
@@ -61,12 +62,13 @@ function wa_logCall_(book,mobile,status,conversation,followDate,followTime,recov
   const rows=wa_rows_(sh,12),queued=rows.findIndex(a=>wa_norm_(a[4])===c.mobile&&!String(a[7]||'').trim());
   const id=queued>=0?String(rows[queued][11]||Utilities.getUuid()):Utilities.getUuid();
   const now=new Date(),time=Utilities.formatDate(now,WA_TZ,'hh:mm a');
-  const values=['',now,time,c.name,c.mobile,c.bike,wa_safe_(conversation,3000),status,recoveryDate||'',followDate||'',followTime||'',id];
+  const when=wa_timeDisplay_(followTime)||'';
+  const values=['',now,time,c.name,c.mobile,c.bike,wa_safe_(conversation,3000),status,recoveryDate||'',followDate||'',when,id];
   const row=queued>=0?queued+2:wa_append_(sh,values);
   if(queued>=0)sh.getRange(row,1,1,12).setValues([values]);
   sh.getRange(row,1).setValue(row-1);
   if(followDate){
-    const fr=wa_append_(f,['',c.name,c.mobile,c.bike,now,wa_safe_(conversation,3000),recoveryDate||'',followDate,followTime||'','PENDING','',id]);
+    const fr=wa_append_(f,['',c.name,c.mobile,c.bike,now,wa_safe_(conversation,3000),recoveryDate||'',followDate,when,'PENDING','',id]);
     f.getRange(fr,1).setValue(fr-1);
   }
   const cust=book.getSheetByName('CUSTOMER LIST');
