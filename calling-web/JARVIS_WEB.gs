@@ -286,7 +286,15 @@ function jc_setupWeb() {
   timeSheet.getRange(1,1,opts.length,1).setNumberFormat('@').setValues(opts);
   const source=timeSheet.getRange(2,1,1440,1);
   const rule=SpreadsheetApp.newDataValidation().requireValueInRange(source,true).setAllowInvalid(false).build();
-  [[s.customers,'F2:F'],[s.calls,'C2:C'],[s.calls,'K2:K'],[s.followups,'I2:I']].forEach(pair=>pair[0].getRange(pair[1]).setDataValidation(rule));
+  [[s.customers,'F2:F',6],[s.calls,'C2:C',3],[s.calls,'K2:K',11],[s.followups,'I2:I',9]].forEach(pair=>{
+    const sh=pair[0], col=pair[2];
+    const n=sh.getLastRow();
+    let existing=[];
+    if(n>=2) existing=sh.getRange(2,col,n-1,1).getValues().map(r=>[r[0] === '' ? '' : (jcTimeDisplay_(r[0]) || r[0])]);
+    sh.getRange(pair[1]).setNumberFormat('@');
+    if(existing.length) sh.getRange(2,col,existing.length,1).setValues(existing);
+    sh.getRange(pair[1]).setDataValidation(rule);
+  });
   for(const sh of [s.customers,s.calls,s.followups]) {
     const dates=sh===s.customers?['E2:E','G2:G']:sh===s.calls?['B2:B','I2:I','J2:J']:['E2:E','G2:G','H2:H'];
     const dateRule=SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(false).build();
