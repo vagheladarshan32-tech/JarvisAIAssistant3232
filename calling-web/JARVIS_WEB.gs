@@ -310,3 +310,25 @@ function jc_setupWeb() {
   return 'JARVIS WEB SETUP READY';
 }
 function jcPending_(status) { return ['', 'PENDING', 'NOT CALLED'].includes(String(status||'').trim().toUpperCase()); }
+
+
+/**
+ * No-cost manual fallback while Meta WhatsApp Business Cloud API onboarding
+ * is pending. Paste a received WhatsApp command into the authenticated CRM.
+ * This never reads WhatsApp or the customer's phone automatically.
+ */
+function jc_importWhatsAppText(payload){
+  jcAuth_();
+  const raw=jcText_(payload&&payload.text,5000);
+  if(!raw)throw new Error('Paste a WhatsApp customer or calling command.');
+  const pick=(k)=>{const m=raw.match(new RegExp('^'+k+'\\s*[:：=-]\\s*(.+)$','im'));return m?m[1].trim():'';};
+  if(/^ADD CUSTOMER\b/i.test(raw)){
+    const name=pick('Name'),mobile=jcMobile_(pick('Mobile')),bike=pick('Bike')||pick('Model');
+    return jc_addCustomer({name,mobile,bike,firstDate:Utilities.formatDate(new Date(),JC_WEB.timezone,'yyyy-MM-dd'),firstTime:'10:00',status:'PENDING'});
+  }
+  let m=raw.match(/^(CALL DONE|CALL BACK|CONNECTED|NO ANSWER|BUSY|SWITCHED OFF|WRONG NUMBER)\s+(\+?[\d\s-]{10,18})(?:\s*[:|-]\s*([\s\S]+))?$/i);
+  if(m)return jc_logCall({mobile:jcMobile_(m[2]),status:m[1].toUpperCase()==='CALL DONE'?'DONE':m[1].toUpperCase(),conversation:m[3]||'',date:Utilities.formatDate(new Date(),JC_WEB.timezone,'yyyy-MM-dd'),time:Utilities.formatDate(new Date(),JC_WEB.timezone,'HH:mm')});
+  m=raw.match(/^FOLLOWUP\s+([+\d\s-]{10,18})\s+(\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2}:\d{2}))?(?:\s*[:|-]\s*([\s\S]+))?$/i);
+  if(m)return jc_logCall({mobile:jcMobile_(m[1]),status:'CALL BACK',conversation:m[4]||'',date:Utilities.formatDate(new Date(),JC_WEB.timezone,'yyyy-MM-dd'),time:Utilities.formatDate(new Date(),JC_WEB.timezone,'HH:mm'),followDate:m[2],followTime:m[3]||'10:00'});
+  throw new Error('Unsupported message. Use ADD CUSTOMER, CALL DONE, CALL BACK or FOLLOWUP format.');
+}
