@@ -36,6 +36,10 @@ This folder contains optional **source code**. It is NOT live and has not been c
 8. Update the existing CRM Apps Script project with the current `../JARVIS_WEB.gs` and `../Index.html`, then deploy a **new CRM Web App version**. Keep existing `Code.gs` and records.
 9. Test only after successful Meta onboarding: webhook GET challenge, text add, duplicate rejection, call DONE, follow-up, audio save, proper sender authorization, duplicate webhook retry, private Drive file access.
 
+## Completely free manual fallback (no Meta connection required)
+
+The existing authenticated CRM has a **Paste WhatsApp** button in the latest `../Index.html`. Copy the text of an `ADD CUSTOMER`, `CALL DONE`, `CALL BACK` or `FOLLOWUP` command from WhatsApp and paste it into the CRM; `jc_importWhatsAppText` in `../JARVIS_WEB.gs` saves the entry using the existing Google Account security checks and duplicate-mobile validation. This is a **manual paste**, not an automatic read of WhatsApp. It becomes available after the CRM Apps Script HTML and backend are redeployed.
+
 ## Message commands from an approved personal WhatsApp sender
 
 Send the following as WhatsApp text to the JARVIS Business number:
