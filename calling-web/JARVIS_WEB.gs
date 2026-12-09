@@ -100,7 +100,7 @@ function jc_getData() {
     customers, calls, followups,
     stats: {
       customers: customers.length,
-      calls: calls.filter(x=>x.status).length,
+      calls: calls.filter(x=>!jcPending_(x.status)).length,
       today: followups.filter(x=>x.status !== 'DONE' && x.followDate === Utilities.formatDate(new Date(),JC_WEB.timezone,'yyyy-MM-dd')).length,
       overdue: followups.filter(x=>x.status !== 'DONE' && x.followDate < Utilities.formatDate(new Date(),JC_WEB.timezone,'yyyy-MM-dd')).length
     }
@@ -171,7 +171,7 @@ function jcRecount_(s) {
   const map=new Map();
   calls.forEach(a=>{
     const m=jcMobile_(a[4]), d=jcDate_(a[1]);
-    if (!m || !d || !a[7]) return;
+    if (!m || !d || jcPending_(a[7])) return;
     if (!map.has(m)) map.set(m,[]);
     map.get(m).push(a);
   });
@@ -196,8 +196,11 @@ function jc_logCall(payload) {
     const status=jcText_(payload.status,50);
     if (!['CONNECTED','NO ANSWER','CALL BACK','DONE','BUSY','SWITCHED OFF','WRONG NUMBER'].includes(status)) throw new Error('Select a valid call status.');
     const followDate=jcDate_(payload.followDate);
-    const id=Utilities.getUuid();
-    const row=jcAppend_(s.calls,['',jcDateValue_(date),jcTimeDisplay_(time),jcText_(a[1],120),mobile,jcText_(a[3],150),jcText_(payload.conversation,5000),status,jcDateValue_(jcDate_(payload.recoveryDate)),jcDateValue_(followDate),jcTimeDisplay_(payload.followTime),id]);
+    const queued=jcRows_(s.calls,12).findIndex(x=>jcMobile_(x[4])===mobile && jcPending_(x[7]));
+    const id=queued>=0?(String(s.calls.getRange(queued+2,12).getValue()||'')||Utilities.getUuid()):Utilities.getUuid();
+    const values=['',jcDateValue_(date),jcTimeDisplay_(time),jcText_(a[1],120),mobile,jcText_(a[3],150),jcText_(payload.conversation,5000),status,jcDateValue_(jcDate_(payload.recoveryDate)),jcDateValue_(followDate),jcTimeDisplay_(payload.followTime),id];
+    const row=queued>=0?queued+2:jcAppend_(s.calls,values);
+    if(queued>=0)s.calls.getRange(row,1,1,12).setValues([values]);
     s.calls.getRange(row,1).setValue(row-1);
     if (followDate) jcUpdateFollowFromCall_(s,row,jcCall_(s.calls.getRange(row,1,1,12).getValues()[0],row));
     jcRecount_(s);
@@ -304,3 +307,4 @@ function jc_setupWeb() {
   book.toast('JARVIS WEB SETUP READY — 1-minute time options enabled.');
   return 'JARVIS WEB SETUP READY';
 }
+function jcPending_(status) { return ['', 'PENDING', 'NOT CALLED'].includes(String(status||'').trim().toUpperCase()); }
