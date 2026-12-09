@@ -85,7 +85,7 @@ function jcTimeDisplay_(v) {
   return ('0'+(h%12||12)).slice(-2)+':'+m.slice(3)+' '+(h>=12?'PM':'AM');
 }
 function jcText_(v, max) { return String(v == null ? '' : v).trim().slice(0, max || 500); }
-function jcCustomer_(a, row) { return {row, name: jcText_(a[1],120), mobile: jcMobile_(a[2]), bike: jcText_(a[3],150), firstDate: jcDate_(a[4]), firstTime: jcTime_(a[5]), lastDate: jcDate_(a[6]), totalCalls: Number(a[7]) || 0, status: jcText_(a[8],30) || 'ACTIVE'}; }
+function jcCustomer_(a, row) { return {row, name: jcText_(a[1],120), mobile: jcMobile_(a[2]), bike: jcText_(a[3],150), firstDate: jcDate_(a[4]), firstTime: jcTime_(a[5]), lastDate: jcDate_(a[6]), totalCalls: (typeof a[7] === 'number' && a[7] >= 0 && Number.isInteger(a[7])) ? a[7] : 0, status: jcText_(a[8],30) || 'ACTIVE'}; }
 function jcCall_(a, row) { return {row, id: jcText_(a[11],100), date: jcDate_(a[1]), time: jcTime_(a[2]), name: jcText_(a[3],120), mobile: jcMobile_(a[4]), bike: jcText_(a[5],150), conversation: jcText_(a[6],5000), status: jcText_(a[7],50), recoveryDate: jcDate_(a[8]), followDate: jcDate_(a[9]), followTime: jcTime_(a[10])}; }
 function jcFollow_(a, row) { return {row, id: jcText_(a[11],100), name: jcText_(a[1],120), mobile: jcMobile_(a[2]), bike: jcText_(a[3],150), lastDate: jcDate_(a[4]), conversation: jcText_(a[5],5000), recoveryDate: jcDate_(a[6]), followDate: jcDate_(a[7]), followTime: jcTime_(a[8]), status: jcText_(a[9],50), notes: jcText_(a[10],5000)}; }
 
@@ -184,7 +184,12 @@ function jcRecount_(s) {
     list.sort((x,y)=>(jcDate_(x[1])+jcTime_(x[2])).localeCompare(jcDate_(y[1])+jcTime_(y[2])));
     return [a[4]||list[0][1],a[5]||jcTimeDisplay_(list[0][2]),list[list.length-1][1],list.length];
   });
-  s.customers.getRange(2,5,out.length,4).setValues(out);
+  // Only update the two count-derived columns. Preserve customer date/formulas/validations.
+  out.forEach((a,i)=>{
+    const row=i+2;
+    if (customers[i][6] !== a[2]) s.customers.getRange(row,7).setValue(a[2]);
+    if (customers[i][7] !== a[3]) s.customers.getRange(row,8).setValue(a[3]);
+  });
 }
 function jc_logCall(payload) {
   return jcWithLock_(()=>{
@@ -335,5 +340,7 @@ function jc_importWhatsAppText(payload){
   if(m)return jc_logCall({mobile:jcMobile_(m[2]),status:m[1].toUpperCase()==='CALL DONE'?'DONE':m[1].toUpperCase(),conversation:m[3]||'',date:Utilities.formatDate(new Date(),JC_WEB.timezone,'yyyy-MM-dd'),time:Utilities.formatDate(new Date(),JC_WEB.timezone,'HH:mm')});
   m=raw.match(/^FOLLOWUP\s+([+\d\s-]{10,18})\s+(\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2}:\d{2}))?(?:\s*[:|-]\s*([\s\S]+))?$/i);
   if(m)return jc_logCall({mobile:jcMobile_(m[1]),status:'CALL BACK',conversation:m[4]||'',date:Utilities.formatDate(new Date(),JC_WEB.timezone,'yyyy-MM-dd'),time:Utilities.formatDate(new Date(),JC_WEB.timezone,'HH:mm'),followDate:m[2],followTime:m[3]||'10:00'});
-  throw new Error('Unsupported message. Use ADD CUSTOMER, CALL DONE, CALL BACK or FOLLOWUP format.');
+  m=raw.match(/^RECOVERY\s+([+\d\s-]{10,18})\s+(\d{4}-\d{2}-\d{2})$/i);
+  if(m)return jc_logCall({mobile:jcMobile_(m[1]),status:'CONNECTED',conversation:'Recovery date from WhatsApp paste',date:Utilities.formatDate(new Date(),JC_WEB.timezone,'yyyy-MM-dd'),time:Utilities.formatDate(new Date(),JC_WEB.timezone,'HH:mm'),recoveryDate:m[2]});
+  throw new Error('Unsupported message. Use ADD CUSTOMER, CALL DONE, CALL BACK, FOLLOWUP or RECOVERY format.');
 }

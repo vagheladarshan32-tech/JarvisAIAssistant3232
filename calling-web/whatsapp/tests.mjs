@@ -19,6 +19,8 @@ assert.equal(parse('CALL DONE 9876543210: Called').status,'DONE');
 assert.equal(parse('PENDING 9876543210').status,'PENDING');
 assert.equal(parse('FOLLOWUP 9876543210 2026-12-10 11:30').date,'2026-12-10');
 assert.equal(parse('RECOVERY 9876543210 2026-12-12').type,'recovery');
+assert.equal(parse('Name: RAVI BHAI\nMobile: 9876543210\nBike: GLAMOUR').type,'add');
+assert.equal(parse('UNKNOWN MESSAGE').type,'text');
 
 const env={WA_VERIFY_TOKEN:'test-verify-token',WA_META_APP_SECRET:'test-app-secret',WA_FORWARD_SECRET:'test-secret-32-characters-minimum',WA_APPS_SCRIPT_URL:'https://example.invalid/exec'};
 let res=await webhook.fetch(new Request('https://example.workers.dev/?hub.mode=subscribe&hub.verify_token=test-verify-token&hub.challenge=12345'),env);
@@ -39,4 +41,4 @@ try{
   assert.equal(forwarded.messages[0].message.id,'wamid.test1');
   assert.equal(forwarded.secret,env.WA_FORWARD_SECRET);
 }finally{globalThis.fetch=oldFetch}
-console.log('PASS: 6 command checks, webhook GET challenge, wrong token, bad signature, signed forward.');
+console.log('PASS: 8 command checks, webhook GET challenge, wrong token, bad signature, signed forward.');
