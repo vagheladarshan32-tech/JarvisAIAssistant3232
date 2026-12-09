@@ -59,7 +59,7 @@ function wa_logCall_(book,mobile,status,conversation,followDate,followTime,recov
   const c=wa_customer_(book,mobile);if(!c)throw Error('Customer not found');
   const sh=book.getSheetByName('DAILY CALLING'),f=book.getSheetByName('FOLLOW UP');
   if(!sh||!f)throw Error('Missing calling tabs');
-  const rows=wa_rows_(sh,12),queued=rows.findIndex(a=>wa_norm_(a[4])===c.mobile&&!String(a[7]||'').trim());
+  const rows=wa_rows_(sh,12),queued=rows.findIndex(a=>wa_norm_(a[4])===c.mobile&&['','PENDING','NOT CALLED'].includes(String(a[7]||'').trim().toUpperCase()));
   const id=queued>=0?String(rows[queued][11]||Utilities.getUuid()):Utilities.getUuid();
   const now=new Date(),time=Utilities.formatDate(now,WA_TZ,'hh:mm a');
   const when=wa_timeDisplay_(followTime)||'';
@@ -68,8 +68,10 @@ function wa_logCall_(book,mobile,status,conversation,followDate,followTime,recov
   if(queued>=0)sh.getRange(row,1,1,12).setValues([values]);
   sh.getRange(row,1).setValue(row-1);
   if(followDate){
-    const fr=wa_append_(f,['',c.name,c.mobile,c.bike,now,wa_safe_(conversation,3000),recoveryDate||'',followDate,when,'PENDING','',id]);
-    f.getRange(fr,1).setValue(fr-1);
+    const existing=wa_rows_(f,12).findIndex(a=>String(a[11]||'')===id);
+    const fr=existing>=0?existing+2:wa_append_(f,['',c.name,c.mobile,c.bike,now,wa_safe_(conversation,3000),recoveryDate||'',followDate,when,'PENDING','',id]);
+    if(existing>=0)f.getRange(fr,1,1,12).setValues([[fr-1,c.name,c.mobile,c.bike,now,wa_safe_(conversation,3000),recoveryDate||'',followDate,when,'PENDING','',id]]);
+    else f.getRange(fr,1).setValue(fr-1);
   }
   const cust=book.getSheetByName('CUSTOMER LIST');
   const all=wa_rows_(sh,12).filter(a=>wa_norm_(a[4])===c.mobile && String(a[7]||'').trim());
