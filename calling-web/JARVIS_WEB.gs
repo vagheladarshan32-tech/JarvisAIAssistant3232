@@ -263,3 +263,36 @@ function jc_sync() {
     return jc_getData();
   });
 }
+
+/**
+ * One-time optional setup: makes native Google Sheets time dropdowns accept
+ * every minute, including 01:50 PM, rather than only 15-minute steps.
+ * Does not delete or replace customer/calling/follow-up records.
+ * Run jc_setupWeb once in the Apps Script editor.
+ */
+function jc_setupWeb() {
+  const s=jcBook_(); jcEnsureColumns_(s);
+  const book=s.customers.getParent();
+  book.setSpreadsheetTimeZone(JC_WEB.timezone);
+  let timeSheet=book.getSheetByName('JARVIS TIME OPTIONS');
+  if (!timeSheet) timeSheet=book.insertSheet('JARVIS TIME OPTIONS');
+  const opts=[['Time']];
+  for(let h=0;h<24;h++) {
+    for(let m=0;m<60;m++) {
+      opts.push([('0'+(h%12||12)).slice(-2)+':'+('0'+m).slice(-2)+(h<12?' AM':' PM')]);
+    }
+  }
+  if(timeSheet.getMaxRows()<opts.length) timeSheet.insertRowsAfter(timeSheet.getMaxRows(),opts.length-timeSheet.getMaxRows());
+  timeSheet.getRange(1,1,opts.length,1).setNumberFormat('@').setValues(opts);
+  const source=timeSheet.getRange(2,1,1440,1);
+  const rule=SpreadsheetApp.newDataValidation().requireValueInRange(source,true).setAllowInvalid(false).build();
+  [[s.customers,'F2:F'],[s.calls,'C2:C'],[s.calls,'K2:K'],[s.followups,'I2:I']].forEach(pair=>pair[0].getRange(pair[1]).setDataValidation(rule));
+  for(const sh of [s.customers,s.calls,s.followups]) {
+    const dates=sh===s.customers?['E2:E','G2:G']:sh===s.calls?['B2:B','I2:I','J2:J']:['E2:E','G2:G','H2:H'];
+    const dateRule=SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(false).build();
+    dates.forEach(range=>sh.getRange(range).setNumberFormat('dd/MM/yyyy').setDataValidation(dateRule));
+  }
+  if(!timeSheet.isSheetHidden()) timeSheet.hideSheet();
+  book.toast('JARVIS WEB SETUP READY — 1-minute time options enabled.');
+  return 'JARVIS WEB SETUP READY';
+}
