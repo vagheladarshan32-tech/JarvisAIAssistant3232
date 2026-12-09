@@ -204,6 +204,11 @@ function jc_logCall(payload) {
     const row=queued>=0?queued+2:jcAppend_(s.calls,values);
     if(queued>=0)s.calls.getRange(row,1,1,12).setValues([values]);
     s.calls.getRange(row,1).setValue(row-1);
+    const taskId=jcText_(payload.taskId,100);
+    if(taskId){
+      const previous=jcRows_(s.followups,12).findIndex(x=>String(x[11]||'')===taskId && jcMobile_(x[2])===mobile);
+      if(previous>=0)s.followups.getRange(previous+2,10).setValue('DONE');
+    }
     if (followDate) jcUpdateFollowFromCall_(s,row,jcCall_(s.calls.getRange(row,1,1,12).getValues()[0],row));
     jcRecount_(s);
     return jc_getData();
