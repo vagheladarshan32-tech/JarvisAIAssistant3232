@@ -135,7 +135,6 @@ $('modalWrap').onclick=function(e){if(e.target===$('modalWrap'))closeModal()};
 document.addEventListener('click',function(e){if(e.target.id==='cancelForm')closeModal()});
 $('search').oninput=function(e){state.search=e.target.value.trim();render()};
 $('mainAction').onclick=function(){if(state.page==='calls'||state.page==='followups')callModal();else customerModal()};
-$('waImportBtn').onclick=waPasteModal;
 $('syncBtn').onclick=function(){call('jc_sync').then(function(){notify('All calling and follow-up records synchronized ✓')}).catch(function(){})};
 $('reloadTop').onclick=function(){call('jc_getData').then(function(){notify('Latest Google Sheet data loaded')}).catch(function(){})};
 render();
