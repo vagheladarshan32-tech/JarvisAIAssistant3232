@@ -95,7 +95,7 @@ function jc_getData() {
   const calls = jcRows_(s.calls,12).map((a,i)=>jcCall_(a,i+2)).filter(x=>x.mobile && x.name);
   const followups = jcRows_(s.followups,12).map((a,i)=>jcFollow_(a,i+2)).filter(x=>x.mobile && x.followDate);
   const audioTab=s.customers.getParent().getSheetByName('WHATSAPP AUDIO');
-  const audios=audioTab?jcRows_(audioTab,8).map((a,i)=>({row:i+2,received:jcText_(a[0],40),mobile:jcMobile_(a[1]),name:jcText_(a[2],120),sender:jcMobile_(a[3]),messageId:jcText_(a[4],150),mediaId:jcText_(a[5],150),fileId:jcText_(a[6],150),fileName:jcText_(a[7],200)})).filter(x=>x.mobile && /^[A-Za-z0-9_-]{10,}$/.test(x.fileId)):[];
+  const audios=audioTab?jcRows_(audioTab,13).map((a,i)=>({row:i+2,received:jcText_(a[0],40),mobile:jcMobile_(a[1]),name:jcText_(a[2],120),sender:jcMobile_(a[3]),messageId:jcText_(a[4],150),mediaId:jcText_(a[5],150),fileId:jcText_(a[6],150),fileName:jcText_(a[7],200),transcript:jcText_(a[8],8000),summary:jcText_(a[9],3000),followDate:jcDate_(a[10]),followTime:jcTime_(a[11]),aiStatus:jcText_(a[12],160)})).filter(x=>x.mobile && /^[A-Za-z0-9_-]{10,}$/.test(x.fileId)):[];
   return {
     email: Session.getActiveUser().getEmail(),
     today: Utilities.formatDate(new Date(),JC_WEB.timezone,'yyyy-MM-dd'),
