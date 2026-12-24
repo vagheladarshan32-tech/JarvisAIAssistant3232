@@ -1,0 +1,2 @@
+# JARVIS AI V1
+Install Python 3 with Tkinter and Ollama for Windows. Start Ollama, then run START.bat. The first model download requires internet. Subsequent chats use localhost and require no paid API key. History is stored as unencrypted JSON in your home directory; do not enter confidential customer data. The model is Qwen2.5 1.5B, selected for modest hardware; Gujarati quality may vary. Voice, mobile, CRM and Sheets integrations are not implemented yet. Windows runtime testing is pending.
